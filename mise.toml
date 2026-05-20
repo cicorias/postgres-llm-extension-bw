@@ -1,0 +1,110 @@
+[tools]
+postgres = "18.4"
+
+# --- pgrx / extension dev tasks -------------------------------------------
+# Run any of these with: `mise run <task>` (or `mise r <task>`).
+# Multi-step shell logic lives in ./scripts/ — these tasks just dispatch.
+
+[tasks.check]
+description = "cargo check the extension (no codegen)"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo check --no-default-features --features pg18"
+
+[tasks.build]
+description = "Debug build of the extension"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo build --no-default-features --features pg18"
+
+[tasks.build-release]
+description = "Release build of the extension"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo build --release --no-default-features --features pg18"
+
+[tasks.fmt]
+description = "rustfmt the workspace"
+run = "cargo fmt --all"
+
+[tasks.clippy]
+description = "Run clippy across the workspace"
+run = "cargo clippy --workspace --no-default-features --features pg18 -- -D warnings"
+
+[tasks.clean]
+description = "cargo clean"
+run = "cargo clean"
+
+[tasks.test]
+description = "Run plain `cargo test` (does not boot Postgres)"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo test --no-default-features --features pg18"
+
+[tasks.pgrx-test]
+description = "Run pgrx integration tests inside a temp Postgres (slow)"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo pgrx test pg18"
+
+[tasks.pgrx-init]
+description = "One-time: register the active mise PG18 with pgrx (~/.pgrx/data-18)"
+run = "cargo pgrx init --pg18 \"$(which pg_config)\""
+
+[tasks.install]
+description = "Release-build the extension and install it into the active mise PG18"
+dir = "{{config_root}}/pg_llm_bgw"
+run = "cargo pgrx install --pg-config \"$(which pg_config)\" --release"
+
+[tasks.preload]
+description = "Idempotently add shared_preload_libraries='pg_llm_bgw' to postgresql.conf"
+run = "./scripts/preload.sh"
+
+[tasks.pg-start]
+description = "Start the pgrx-managed PG18 cluster (port 28818)"
+run = "cargo pgrx start pg18"
+
+[tasks.pg-stop]
+description = "Stop the pgrx-managed PG18 cluster"
+run = "cargo pgrx stop pg18"
+
+[tasks.pg-status]
+description = "Status of the pgrx-managed PG18 cluster"
+run = "cargo pgrx status pg18"
+
+[tasks.pg-restart]
+description = "Restart the cluster (sequential stop → start; use after env-var changes)"
+run = "./scripts/pg-restart.sh"
+
+[tasks.create-ext]
+description = "Create the pg_llm_bgw database and the extension within it"
+run = "./scripts/create-ext.sh"
+
+[tasks.psql]
+description = "Open a psql shell against the pg_llm_bgw database"
+run = "./scripts/psql.sh"
+
+[tasks.smoke]
+description = "End-to-end smoke test: SELECT llm_ask('<prompt>'); (prompt arg optional)"
+run = "./scripts/smoke.sh"
+
+[tasks.bootstrap]
+description = "Full first-time setup: install ext → preload → restart cluster → create extension"
+run = "./scripts/bootstrap.sh"
+
+[tasks.reload]
+description = "Release-install extension and restart Postgres (full reload cycle)"
+dir = "{{config_root}}/pg_llm_bgw"
+run = """
+cargo pgrx install --pg-config "$(which pg_config)" --release
+cargo pgrx stop pg18
+cargo pgrx start pg18
+"""
+
+[tasks.reload-debug]
+description = "Debug-install extension and restart Postgres (with debug symbols)"
+dir = "{{config_root}}/pg_llm_bgw"
+run = """
+cargo pgrx install --pg-config "$(which pg_config)"
+cargo pgrx stop pg18
+cargo pgrx start pg18
+"""
+
+[tasks.logs]
+description = "Tail the pgrx Postgres server log (Ctrl-C to stop)"
+run = "./scripts/logs.sh"

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["pg_llm_bgw"]
+
+# Profile settings live at the workspace root; Cargo warns if a workspace
+# member sets them. pgrx extensions are typically built --release and linked
+# with LTO for the cdylib that PostgreSQL loads.
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
